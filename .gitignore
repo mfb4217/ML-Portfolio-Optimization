@@ -1,0 +1,31 @@
+## Data (not tracked — see README for how to obtain/generate)
+/data/
+*.csv
+*.txt
+!requirements.txt
+
+## Generated results / trained models (not tracked)
+/results/
+
+## Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+*.pkl
+.ipynb_checkpoints/
+venv/
+.venv/
+env/
+
+## Julia
+Manifest.toml
+.Rhistory
+
+## OS / editor
+.DS_Store
+.vscode/
+.idea/
+
+## Logs
+*.log
