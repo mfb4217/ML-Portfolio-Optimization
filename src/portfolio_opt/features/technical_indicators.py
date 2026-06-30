@@ -12,7 +12,7 @@ Includes:
 
 import pandas as pd
 import numpy as np
-from typing import Optional, List
+from typing import List
 
 
 def calculate_rsi(prices: pd.Series, period: int = 14) -> pd.Series:

@@ -9,22 +9,16 @@ This script:
 5. Compares results
 """
 
-import sys
 from pathlib import Path
 import pandas as pd
-import numpy as np
 import argparse
 
-# Add paths
-project_root = Path(__file__).parent.parent
-sys.path.insert(0, str(project_root / "src"))
+from portfolio_opt.config import load_config
+from portfolio_opt.optimization.mean_variance import MeanVarianceOptimizer
+from portfolio_opt.optimization.cvar import CVaROptimizer
+from portfolio_opt.evaluation.classification_backtest import ClassificationPortfolioBacktest
 
-from data.classification_prediction_loader import ClassificationPredictionLoader
-from data.probability_to_return_converter import ProbabilityToReturnConverter
-from optimization.mean_variance import MeanVarianceOptimizer
-from optimization.cvar import CVaROptimizer
-from utils.covariance import estimate_covariance_matrix
-from evaluation.classification_backtest import ClassificationPortfolioBacktest
+project_root = Path(__file__).resolve().parent.parent
 
 
 def load_best_models(results_dir: Path) -> pd.DataFrame:
@@ -65,7 +59,7 @@ def load_historical_returns(data_dir: Path, test_split_date: str = '2016-11-01')
     return returns_matrix
 
 
-def load_actual_returns(data_dir: Path, stocks: list) -> pd.DataFrame:
+def load_actual_returns(data_dir: Path, stocks: list, test_split_date: str = '2016-11-01') -> pd.DataFrame:
     """Load actual returns for test period."""
     # Load from returns file (which has the actual returns)
     returns_file = data_dir / "returns_43_stocks_common_dates.csv"
@@ -75,8 +69,8 @@ def load_actual_returns(data_dir: Path, stocks: list) -> pd.DataFrame:
     
     returns_df = pd.read_csv(returns_file, parse_dates=['Date'])
     
-    # Filter to stocks and test dates (after 2016-11-01)
-    test_split = pd.to_datetime('2016-11-01')
+    # Filter to stocks and test dates
+    test_split = pd.to_datetime(test_split_date)
     returns_df = returns_df[
         (returns_df['Ticker'].isin(stocks)) & 
         (returns_df['Date'] >= test_split)
@@ -181,23 +175,32 @@ def main():
     parser = argparse.ArgumentParser(
         description='Run portfolio optimization with classification predictions'
     )
-    parser.add_argument('--num-stocks', type=int, default=10,
-                       help='Number of stocks to use (default: 10)')
-    parser.add_argument('--risk-aversion', type=float, default=1.0,
-                       help='Risk aversion for Mean-Variance (default: 1.0)')
-    parser.add_argument('--cvar-risk-aversion', type=float, default=1.0,
-                       help='Risk aversion for CVaR (default: 1.0)')
-    parser.add_argument('--cvar-confidence', type=float, default=0.95,
-                       help='Confidence level for CVaR (default: 0.95)')
-    
+    parser.add_argument('--config', type=str, default=None,
+                       help='Path to config YAML (default: configs/config.yaml)')
+    parser.add_argument('--num-stocks', type=int, default=None,
+                       help='Override number of stocks from config')
+    parser.add_argument('--risk-aversion', type=float, default=None,
+                       help='Override Mean-Variance risk aversion from config')
+    parser.add_argument('--cvar-risk-aversion', type=float, default=None,
+                       help='Override CVaR risk aversion from config')
+    parser.add_argument('--cvar-confidence', type=float, default=None,
+                       help='Override CVaR confidence level from config')
+
     args = parser.parse_args()
-    
+    config = load_config(args.config)
+    opt_cfg = config['optimization']
+    test_split_date = config['data']['test_split_date']
+
+    num_stocks = args.num_stocks or opt_cfg['num_stocks']
+    risk_aversion = args.risk_aversion or opt_cfg['mean_variance']['risk_aversion']
+    cvar_risk_aversion = args.cvar_risk_aversion or opt_cfg['cvar']['risk_aversion']
+    cvar_confidence = args.cvar_confidence or opt_cfg['cvar']['confidence_level']
+
     print("="*70)
     print("CLASSIFICATION-BASED PORTFOLIO OPTIMIZATION")
     print("="*70)
-    
+
     # Set up paths
-    project_root = Path(__file__).parent.parent
     results_dir = project_root / "results"
     data_dir = project_root / "data" / "processed"
     
@@ -206,23 +209,23 @@ def main():
     best_models_df = load_best_models(results_dir)
     
     # Select first N stocks
-    stocks = best_models_df['Stock'].head(args.num_stocks).tolist()
+    stocks = best_models_df['Stock'].head(num_stocks).tolist()
     best_models = dict(zip(best_models_df['Stock'], best_models_df['Best_Model']))
     best_models = {s: best_models[s] for s in stocks}
     
-    print(f"✓ Using {len(stocks)} stocks: {', '.join(stocks)}")
-    print(f"  Best models:")
+    print(f"Using {len(stocks)} stocks: {', '.join(stocks)}")
+    print("  Best models:")
     for stock, model in best_models.items():
         print(f"    {stock}: {model}")
     
     # Step 2: Load historical and actual returns
     print("\n[Step 2] Loading returns data...")
     # CRITICAL: Historical returns must exclude test dates to prevent data leakage
-    historical_returns = load_historical_returns(data_dir, test_split_date='2016-11-01')
-    actual_returns = load_actual_returns(data_dir, stocks)
+    historical_returns = load_historical_returns(data_dir, test_split_date=test_split_date)
+    actual_returns = load_actual_returns(data_dir, stocks, test_split_date=test_split_date)
     
-    print(f"✓ Historical returns: {len(historical_returns)} dates")
-    print(f"✓ Actual returns (test): {len(actual_returns)} dates")
+    print(f"Historical returns: {len(historical_returns)} dates")
+    print(f"Actual returns (test): {len(actual_returns)} dates")
     
     # Step 3: Run Mean-Variance optimization
     mv_results, mv_metrics = run_optimization_comparison(
@@ -231,7 +234,7 @@ def main():
         actual_returns=actual_returns,
         historical_returns=historical_returns,
         method='mean_variance',
-        risk_aversion=args.risk_aversion
+        risk_aversion=risk_aversion
     )
     
     # Step 4: Run CVaR optimization
@@ -241,8 +244,8 @@ def main():
         actual_returns=actual_returns,
         historical_returns=historical_returns,
         method='cvar',
-        cvar_risk_aversion=args.cvar_risk_aversion,
-        cvar_confidence=args.cvar_confidence
+        cvar_risk_aversion=cvar_risk_aversion,
+        cvar_confidence=cvar_confidence
     )
     
     # Step 5: Save results
@@ -268,7 +271,7 @@ def main():
     
     comparison_df.to_csv(results_dir / "optimization_comparison_classification.csv", index=False)
     
-    print(f"\n✓ Results saved to {results_dir}")
+    print(f"\nResults saved to {results_dir}")
     print(f"\n{'='*70}")
     print("FINAL COMPARISON")
     print(f"{'='*70}")

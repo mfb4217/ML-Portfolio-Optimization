@@ -6,22 +6,19 @@ Formula: P = (perfect_info_objective - predicted_objective) / perfect_info_objec
 Uses existing backtest results (weights) and calculates objective values.
 """
 
-import sys
 from pathlib import Path
 import pandas as pd
 import numpy as np
 import ast
 import argparse
 
-# Add paths
-project_root = Path(__file__).parent.parent
-sys.path.insert(0, str(project_root / "src"))
+from portfolio_opt.optimization.mean_variance import MeanVarianceOptimizer
+from portfolio_opt.optimization.cvar import CVaROptimizer
+from portfolio_opt.utils.covariance import estimate_covariance_matrix
+from portfolio_opt.data.classification_prediction_loader import ClassificationPredictionLoader
+from portfolio_opt.data.probability_to_return_converter import ProbabilityToReturnConverter
 
-from optimization.mean_variance import MeanVarianceOptimizer
-from optimization.cvar import CVaROptimizer
-from utils.covariance import estimate_covariance_matrix
-from data.classification_prediction_loader import ClassificationPredictionLoader
-from data.probability_to_return_converter import ProbabilityToReturnConverter
+project_root = Path(__file__).resolve().parent.parent
 
 
 def load_backtest_results(results_dir: Path, method: str) -> pd.DataFrame:
@@ -74,11 +71,11 @@ def get_objective_value(optimizer, weights: pd.Series, expected_returns: pd.Seri
     """
     Calculate objective value for given weights.
     
-    For Mean-Variance: μ'w - λw'Σw (maximization)
-    For CVaR: CVaR - λ*expected_return (minimization)
+    For Mean-Variance: mu'w - lambdaw'Sigmaw (maximization)
+    For CVaR: CVaR - lambda*expected_return (minimization)
     """
     if isinstance(optimizer, MeanVarianceOptimizer):
-        # Mean-Variance objective: μ'w - λw'Σw
+        # Mean-Variance objective: mu'w - lambdaw'Sigmaw
         # Align indices
         common = weights.index.intersection(expected_returns.index)
         common = common.intersection(covariance_matrix.index)
@@ -98,7 +95,7 @@ def get_objective_value(optimizer, weights: pd.Series, expected_returns: pd.Seri
         return objective
     
     elif isinstance(optimizer, CVaROptimizer):
-        # CVaR objective: CVaR - λ*expected_return
+        # CVaR objective: CVaR - lambda*expected_return
         if historical_returns is None:
             return np.nan
         
@@ -125,7 +122,7 @@ def get_objective_value(optimizer, weights: pd.Series, expected_returns: pd.Seri
         mu = expected_returns.loc[common].values
         expected_portfolio_return = mu.T @ w_aligned
         
-        # CVaR objective: CVaR - λ*expected_return
+        # CVaR objective: CVaR - lambda*expected_return
         objective = cvar_value - optimizer.risk_aversion * expected_portfolio_return
         
         return objective
@@ -205,7 +202,7 @@ def calculate_prescriptiveness(
             print(f"  Warning: Could not load predictions for {stock}: {e}")
             predictions_cache[stock] = {}
     
-    print(f"✓ Pre-loaded predictions for {len(predictions_cache)} stocks")
+    print(f"Pre-loaded predictions for {len(predictions_cache)} stocks")
     
     # Sample dates to speed up calculation
     if sample_every > 1:
@@ -294,7 +291,7 @@ def calculate_prescriptiveness(
                 
                 predicted_expected_returns[stock] = expected_return
                 
-            except Exception as e:
+            except Exception:
                 continue
         
         if len(predicted_expected_returns.dropna()) < 2:
@@ -323,7 +320,7 @@ def calculate_prescriptiveness(
                 continue
                 
             predicted_objectives.append(obj_pred)
-        except Exception as e:
+        except Exception:
             continue
         
         # Update common_stocks for perfect info case
@@ -362,7 +359,7 @@ def calculate_prescriptiveness(
             perfect_info_objectives.append(obj_perfect)
             dates_processed.append(date)
             
-        except Exception as e:
+        except Exception:
             continue
     
     # Align arrays
@@ -386,7 +383,7 @@ def calculate_prescriptiveness(
     print(f"  Number of dates processed: {len(predicted_objectives)}")
     print(f"  Mean predicted objective: {np.mean(predicted_objectives):.6f}")
     print(f"  Mean perfect info objective: {np.mean(perfect_info_objectives):.6f}")
-    print(f"\n  Coefficient of Prescriptiveness (P):")
+    print("\n  Coefficient of Prescriptiveness (P):")
     print(f"    Mean: {mean_p:.6f}")
     print(f"    Median: {median_p:.6f}")
     print(f"    Std: {std_p:.6f}")
@@ -441,9 +438,9 @@ def main():
     actual_returns = load_actual_returns(data_dir, stocks)
     historical_returns = load_historical_returns(data_dir)
     
-    print(f"✓ Loaded {len(stocks)} stocks")
-    print(f"✓ Loaded {len(actual_returns)} test dates")
-    print(f"✓ Loaded {len(historical_returns)} historical dates")
+    print(f"Loaded {len(stocks)} stocks")
+    print(f"Loaded {len(actual_returns)} test dates")
+    print(f"Loaded {len(historical_returns)} historical dates")
     
     # Calculate prescriptiveness
     results = {}
@@ -490,7 +487,7 @@ def main():
     if output_data:
         output_df = pd.DataFrame(output_data)
         output_df.to_csv(output_file, index=False)
-        print(f"\n✓ Saved results to {output_file}")
+        print(f"\nSaved results to {output_file}")
 
 
 if __name__ == "__main__":

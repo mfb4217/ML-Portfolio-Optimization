@@ -12,7 +12,6 @@ import pandas as pd
 import numpy as np
 from pathlib import Path
 from typing import List, Optional, Dict, Set
-import re
 from tqdm import tqdm
 
 
@@ -31,8 +30,7 @@ class KaggleDataLoader:
             Directory containing Kaggle CSV files. If None, uses project data/raw/kaggle/
         """
         if data_dir is None:
-            # Go up from src/data to the repo root
-            project_root = Path(__file__).parent.parent.parent
+            project_root = Path(__file__).resolve().parents[3]
             # Try kaggle subdirectory first, then raw directory
             kaggle_dir = project_root / "data" / "raw" / "kaggle"
             raw_dir = project_root / "data" / "raw"

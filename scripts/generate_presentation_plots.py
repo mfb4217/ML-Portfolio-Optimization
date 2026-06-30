@@ -51,7 +51,7 @@ def plot_closing_prices(prices_df, stocks, save_path):
     
     plt.tight_layout()
     plt.savefig(save_path, dpi=300, bbox_inches='tight')
-    print(f"✓ Saved closing prices plot to {save_path}")
+    print(f"Saved closing prices plot to {save_path}")
     plt.close()
 
 def plot_returns_time_series(returns_df, stocks, save_path):
@@ -76,7 +76,7 @@ def plot_returns_time_series(returns_df, stocks, save_path):
     
     plt.tight_layout()
     plt.savefig(save_path, dpi=300, bbox_inches='tight')
-    print(f"✓ Saved returns plot to {save_path}")
+    print(f"Saved returns plot to {save_path}")
     plt.close()
 
 def plot_recent_prices(prices_df, stocks, save_path, years=5):
@@ -107,7 +107,7 @@ def plot_recent_prices(prices_df, stocks, save_path, years=5):
     
     plt.tight_layout()
     plt.savefig(save_path, dpi=300, bbox_inches='tight')
-    print(f"✓ Saved recent prices plot to {save_path}")
+    print(f"Saved recent prices plot to {save_path}")
     plt.close()
 
 def plot_cumulative_returns(returns_df, stocks, save_path):
@@ -134,7 +134,7 @@ def plot_cumulative_returns(returns_df, stocks, save_path):
     
     plt.tight_layout()
     plt.savefig(save_path, dpi=300, bbox_inches='tight')
-    print(f"✓ Saved cumulative returns plot to {save_path}")
+    print(f"Saved cumulative returns plot to {save_path}")
     plt.close()
 
 def main():
@@ -150,8 +150,8 @@ def main():
     print(f"Loading data for stocks: {', '.join(stocks)}")
     prices_df, returns_df = load_stock_data(stocks, data_dir)
     
-    print(f"✓ Loaded {len(prices_df)} price records")
-    print(f"✓ Loaded {len(returns_df)} return records")
+    print(f"Loaded {len(prices_df)} price records")
+    print(f"Loaded {len(returns_df)} return records")
     
     # Generate only the closing prices plot with all 10 stocks
     print("\nGenerating closing prices plot for all 10 stocks...")
@@ -161,7 +161,7 @@ def main():
         output_dir / "closing_prices_full_period.png"
     )
     
-    print(f"\n✓ Plot saved to {output_dir / 'closing_prices_full_period.png'}")
+    print(f"\nPlot saved to {output_dir / 'closing_prices_full_period.png'}")
 
 if __name__ == "__main__":
     main()

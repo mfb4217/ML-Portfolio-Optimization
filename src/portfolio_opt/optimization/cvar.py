@@ -4,11 +4,15 @@ Conditional Value at Risk (CVaR) Portfolio Optimization.
 Implements CVaR optimization using CVXPY.
 """
 
+import importlib.util
+
 import pandas as pd
 import numpy as np
 import cvxpy as cp
 from typing import Optional
 from .base_optimizer import BaseOptimizer
+
+GUROBI_AVAILABLE = importlib.util.find_spec("gurobipy") is not None
 
 
 class CVaROptimizer(BaseOptimizer):
@@ -19,9 +23,9 @@ class CVaROptimizer(BaseOptimizer):
     the loss exceeds the VaR threshold.
     
     Solves:
-        minimize: CVaR_α(w)
+        minimize: CVaR_alpha(w)
         subject to: 1^T w = 1
-                    μ^T w >= target_return (optional)
+                    mu^T w >= target_return (optional)
                     w >= 0 (long-only)
     """
     
@@ -125,7 +129,6 @@ class CVaROptimizer(BaseOptimizer):
             scenarios = historical_returns.loc[:, hist_assets].values
             # If some assets are missing, pad with zeros
             if len(hist_assets) < len(assets):
-                missing = assets.difference(hist_assets)
                 scenarios_padded = np.zeros((len(scenarios), len(assets)))
                 asset_map = {asset: i for i, asset in enumerate(assets)}
                 hist_map = {asset: i for i, asset in enumerate(hist_assets)}
@@ -145,7 +148,7 @@ class CVaROptimizer(BaseOptimizer):
         # Expected portfolio return (using predicted returns, not scenarios)
         expected_portfolio_return = mu.T @ w
         
-        # CVaR formulation: CVaR = VaR + (1/α) * E[max(0, VaR - portfolio_return)]
+        # CVaR formulation: CVaR = VaR + (1/alpha) * E[max(0, VaR - portfolio_return)]
         # We use the equivalent formulation with auxiliary variables
         # Note: We minimize the negative of portfolio returns (losses)
         losses = -portfolio_returns  # Losses (negative returns)
@@ -201,16 +204,9 @@ class CVaROptimizer(BaseOptimizer):
         # Solve - try multiple solvers (Gurobi first if available, then open-source)
         problem = cp.Problem(objective, constraints)
         
-        # Try solvers in order of preference
-        # Gurobi is commercial but faster and more robust; open-source solvers as fallback
-        solvers = []
-        try:
-            import gurobipy
-            solvers.append(cp.GUROBI)
-        except ImportError:
-            pass  # Gurobi not available, use open-source solvers
-        
-        # Add open-source solvers as fallback
+        # Try solvers in order of preference: Gurobi (faster, commercial) if
+        # available, then open-source fallbacks.
+        solvers = [cp.GUROBI] if GUROBI_AVAILABLE else []
         solvers.extend([cp.OSQP, cp.SCS, cp.CLARABEL])
         
         solved = False
@@ -235,12 +231,7 @@ class CVaROptimizer(BaseOptimizer):
                 problem_relaxed = cp.Problem(objective, constraints_relaxed)
                 
                 # Try Gurobi first if available, then open-source solvers
-                relaxed_solvers = []
-                try:
-                    import gurobipy
-                    relaxed_solvers.append(cp.GUROBI)
-                except ImportError:
-                    pass
+                relaxed_solvers = [cp.GUROBI] if GUROBI_AVAILABLE else []
                 relaxed_solvers.extend([cp.OSQP, cp.SCS, cp.CLARABEL])
                 
                 for solver in relaxed_solvers:

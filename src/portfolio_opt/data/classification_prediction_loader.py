@@ -10,8 +10,6 @@ import numpy as np
 from pathlib import Path
 from typing import Dict, List, Optional
 import subprocess
-import sys
-import json
 
 
 class ClassificationPredictionLoader:
@@ -35,11 +33,11 @@ class ClassificationPredictionLoader:
             Directory containing test data
         """
         if models_dir is None:
-            project_root = Path(__file__).parent.parent.parent
+            project_root = Path(__file__).resolve().parents[3]
             models_dir = project_root / "results" / "models" / "per_stock"
         
         if data_dir is None:
-            project_root = Path(__file__).parent.parent.parent
+            project_root = Path(__file__).resolve().parents[3]
             data_dir = project_root / "data" / "processed"
         
         self.models_dir = Path(models_dir)
@@ -108,7 +106,7 @@ class ClassificationPredictionLoader:
             Probability of positive class (P(up)) for each sample
         """
         if julia_script_dir is None:
-            project_root = Path(__file__).parent.parent.parent
+            project_root = Path(__file__).resolve().parents[3]
             julia_script_dir = project_root / "scripts"
         
         # Save features to temporary CSV (ensure no index)
@@ -128,7 +126,7 @@ class ClassificationPredictionLoader:
         
         # Run Julia script
         try:
-            result = subprocess.run(
+            subprocess.run(
                 ['julia', str(helper_script), model_path, str(temp_features_path), str(temp_output_path)],
                 capture_output=True,
                 text=True,

@@ -76,7 +76,7 @@ class RiskParityOptimizer(BaseOptimizer):
         # Portfolio volatility
         portfolio_vol = cp.quad_form(w, Sigma)
         
-        # Risk contribution of each asset: w_i * (Σw)_i / σ_p
+        # Risk contribution of each asset: w_i * (Sigmaw)_i / sigma_p
         # For risk parity, we want all risk contributions to be equal
         # This is equivalent to minimizing the variance of risk contributions
         
@@ -84,7 +84,7 @@ class RiskParityOptimizer(BaseOptimizer):
         # We use an iterative approach or approximate with a convex formulation
         
         # Simple approximation: minimize variance of risk contributions
-        # Risk contribution of asset i: w_i * (Σw)_i
+        # Risk contribution of asset i: w_i * (Sigmaw)_i
         risk_contributions = cp.multiply(w, Sigma @ w)
         
         # Objective: minimize variance of risk contributions

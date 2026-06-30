@@ -8,10 +8,6 @@ matplotlib.use('Agg')  # Use non-interactive backend
 import matplotlib.pyplot as plt
 import numpy as np
 from pathlib import Path
-import sys
-
-# Add src to path
-sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 # Set style
 try:
@@ -117,7 +113,7 @@ def plot_cumulative_profit(mv_df, cvar_df, save_path=None):
     
     if save_path:
         plt.savefig(save_path, dpi=300, bbox_inches='tight')
-        print(f"✓ Saved plot to {save_path}")
+        print(f"Saved plot to {save_path}")
     
     return fig
 
@@ -189,7 +185,7 @@ def plot_weight_evolution(mv_df, cvar_df, save_path=None):
     
     if save_path:
         plt.savefig(save_path, dpi=300, bbox_inches='tight')
-        print(f"✓ Saved plot to {save_path}")
+        print(f"Saved plot to {save_path}")
     
     return fig
 
@@ -202,8 +198,8 @@ def main():
     # Load data
     print("\n[Step 1] Loading backtest results...")
     mv_df, cvar_df = load_backtest_results()
-    print(f"✓ Loaded Mean-Variance: {len(mv_df)} days")
-    print(f"✓ Loaded CVaR: {len(cvar_df)} days")
+    print(f"Loaded Mean-Variance: {len(mv_df)} days")
+    print(f"Loaded CVaR: {len(cvar_df)} days")
     
     # Create output directory
     results_dir = Path(__file__).parent.parent / "results"
@@ -212,21 +208,21 @@ def main():
     
     # Generate plots
     print("\n[Step 2] Generating cumulative profit plots...")
-    fig1 = plot_cumulative_profit(mv_df, cvar_df, 
-                                   save_path=plots_dir / "cumulative_profit.png")
-    print("✓ Generated cumulative profit plot")
+    plot_cumulative_profit(mv_df, cvar_df,
+                           save_path=plots_dir / "cumulative_profit.png")
+    print("Generated cumulative profit plot")
     
     print("\n[Step 3] Generating weight evolution plots...")
-    fig2 = plot_weight_evolution(mv_df, cvar_df,
-                                  save_path=plots_dir / "weight_evolution.png")
-    print("✓ Generated weight evolution plot")
+    plot_weight_evolution(mv_df, cvar_df,
+                          save_path=plots_dir / "weight_evolution.png")
+    print("Generated weight evolution plot")
     
     print(f"\n{'='*70}")
     print("PLOTS GENERATED SUCCESSFULLY!")
     print(f"{'='*70}")
     print(f"\nPlots saved to: {plots_dir}")
-    print(f"  - cumulative_profit.png")
-    print(f"  - weight_evolution.png")
+    print("  - cumulative_profit.png")
+    print("  - weight_evolution.png")
     
     # Close figures to free memory
     plt.close('all')

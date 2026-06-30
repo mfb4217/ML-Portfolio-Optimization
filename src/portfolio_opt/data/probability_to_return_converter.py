@@ -2,7 +2,7 @@
 Convert classification probabilities to expected returns.
 
 Uses the formula:
-μ̂ = p ⋅ r_up + (1 - p) ⋅ r_down
+mu_hat = p * r_up + (1 - p) * r_down
 
 where:
 - p = P(up) from classification model
@@ -11,9 +11,7 @@ where:
 """
 
 import pandas as pd
-import numpy as np
 from typing import Optional
-from pathlib import Path
 
 
 class ProbabilityToReturnConverter:
@@ -64,7 +62,7 @@ class ProbabilityToReturnConverter:
         Returns
         -------
         float
-            Expected return μ̂
+            Expected return mu_hat
         """
         # Get historical returns up to current date (no future data)
         # CRITICAL: historical_returns_window should already be filtered to < current_date
@@ -106,7 +104,7 @@ class ProbabilityToReturnConverter:
         r_down = non_positive_returns.mean() if len(non_positive_returns) > 0 else 0.0
         
         # Convert probability to expected return using the formula
-        # μ̂ = p ⋅ r_up + (1 - p) ⋅ r_down
+        # mu_hat = p * r_up + (1 - p) * r_down
         expected_return = probability * r_up + (1 - probability) * r_down
         
         return expected_return

@@ -12,18 +12,10 @@ This backtest:
 import pandas as pd
 import numpy as np
 from typing import Dict, List, Optional
-from pathlib import Path
 
-import sys
-from pathlib import Path
-
-# Add src to path for imports
-src_path = Path(__file__).parent.parent
-sys.path.insert(0, str(src_path))
-
-from data.classification_prediction_loader import ClassificationPredictionLoader
-from data.probability_to_return_converter import ProbabilityToReturnConverter
-from utils.covariance import estimate_covariance_matrix
+from ..data.classification_prediction_loader import ClassificationPredictionLoader
+from ..data.probability_to_return_converter import ProbabilityToReturnConverter
+from ..utils.covariance import estimate_covariance_matrix
 
 
 class ClassificationPortfolioBacktest:
@@ -83,7 +75,7 @@ class ClassificationPortfolioBacktest:
             )
             # Store as dictionary for fast lookup: {date: probability}
             self.predictions_cache[stock] = dict(zip(pred_df['Date'], pred_df['Probability']))
-        print(f"✓ Pre-computed predictions for {len(self.stocks)} stocks")
+        print(f"Pre-computed predictions for {len(self.stocks)} stocks")
         
         # Storage for results
         self.portfolio_weights = {}

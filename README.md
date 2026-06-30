@@ -64,48 +64,56 @@ Final results (10-stock universe, 2016–2017 out-of-sample test period):
 
 ```
 .
+├── pyproject.toml
 ├── requirements.txt
+├── configs/
+│   └── config.yaml                                 # dates, universe, feature & model hyperparameters
 ├── src/
-│   ├── data/
-│   │   ├── kaggle_loader.py                    # loads raw OHLCV data
-│   │   ├── classification_prediction_loader.py # loads trained IAI models, gets P(up)
-│   │   └── probability_to_return_converter.py  # μ̂ = p·r_up + (1-p)·r_down
-│   ├── features/
-│   │   ├── engineering.py                      # base lagged-return/volatility/momentum features
-│   │   ├── technical_indicators.py             # moving averages, oscillators, vol bands
-│   │   └── enhanced_features.py                # + market-level & cross-sectional features
-│   ├── optimization/
-│   │   ├── base_optimizer.py
-│   │   ├── mean_variance.py                    # Markowitz: max μᵀw - λwᵀΣw
-│   │   ├── cvar.py                             # CVaR minimization (95% confidence, LP formulation)
-│   │   └── risk_parity.py
-│   ├── evaluation/
-│   │   └── classification_backtest.py          # daily rebalancing backtest loop
-│   └── utils/
-│       └── covariance.py
-└── scripts/
-    ├── prepare_classification_data.py   # Step 1: data prep + feature engineering
-    ├── select_10_stocks.py              # helper: pick 10-stock universe
-    ├── train_models_per_stock.jl        # Step 2: train CART/OCT/XGBoost/SparseLR (Julia/IAI)
-    ├── predict_probabilities.jl         # helper: P(up) inference for a trained IAI model
-    ├── identify_best_models.py          # Step 3: pick best model per stock by test AUC
-    ├── run_classification_optimization.py # Step 4: optimize + backtest
-    ├── calculate_prescriptiveness.py    # coefficient-of-prescriptiveness analysis
-    ├── plot_cumulative_profit.py        # backtest visualization
-    ├── generate_presentation_plots.py   # summary figures
-    └── generate_additional_presentation_plots.py
+│   └── portfolio_opt/
+│       ├── config.py                               # loads configs/config.yaml
+│       ├── data/
+│       │   ├── kaggle_loader.py                     # loads raw OHLCV data
+│       │   ├── classification_prediction_loader.py # loads trained IAI models, gets P(up)
+│       │   └── probability_to_return_converter.py  # μ̂ = p·r_up + (1-p)·r_down
+│       ├── features/
+│       │   ├── engineering.py                       # base lagged-return/volatility/momentum features
+│       │   ├── technical_indicators.py             # moving averages, oscillators, vol bands
+│       │   └── enhanced_features.py                # + market-level & cross-sectional features
+│       ├── optimization/
+│       │   ├── base_optimizer.py
+│       │   ├── mean_variance.py                    # Markowitz: max μᵀw - λwᵀΣw
+│       │   ├── cvar.py                             # CVaR minimization (95% confidence, LP formulation)
+│       │   └── risk_parity.py
+│       ├── evaluation/
+│       │   └── classification_backtest.py          # daily rebalancing backtest loop
+│       └── utils/
+│           └── covariance.py
+├── scripts/
+│   ├── prepare_classification_data.py   # Step 1: data prep + feature engineering
+│   ├── select_10_stocks.py              # helper: pick 10-stock universe
+│   ├── train_models_per_stock.jl        # Step 2: train CART/OCT/XGBoost/SparseLR (Julia/IAI)
+│   ├── predict_probabilities.jl         # helper: P(up) inference for a trained IAI model
+│   ├── identify_best_models.py          # Step 3: pick best model per stock by test AUC
+│   ├── run_classification_optimization.py # Step 4: optimize + backtest
+│   ├── calculate_prescriptiveness.py    # coefficient-of-prescriptiveness analysis
+│   ├── plot_cumulative_profit.py        # backtest visualization
+│   ├── generate_presentation_plots.py   # summary figures
+│   └── generate_additional_presentation_plots.py
+└── tests/                               # unit tests (covariance, conversion, optimizers)
 ```
 
 ## Setup
 
 ```bash
-pip install -r requirements.txt
+pip install -e .          # installs the portfolio_opt package and dependencies
+pip install -e ".[dev]"   # also installs pytest and ruff
 ```
 
 Model training additionally requires **Julia** with the
 [Interpretable AI (IAI)](https://www.interpretable.ai/) package licensed and
-installed, since CART, OCT, XGBoost, and Sparse Logistic Regression are all
-trained through IAI's optimal tree / optimal feature selection framework.
+installed (plus the `CSV`, `DataFrames`, and `YAML` Julia packages), since CART,
+OCT, XGBoost, and Sparse Logistic Regression are all trained through IAI's
+optimal tree / optimal feature selection framework.
 
 ### Data
 
@@ -130,6 +138,10 @@ python scripts/identify_best_models.py
 # 4. Run portfolio optimization + backtest (Mean-Variance and CVaR)
 python scripts/run_classification_optimization.py --num-stocks 10
 ```
+
+Each script reads `configs/config.yaml` by default (dates, universe, feature and
+model hyperparameters); pass `--config` or flags such as `--num-stocks` to
+override individual values. Run the unit tests with `pytest`.
 
 ## Method Summary
 

@@ -10,10 +10,12 @@ Models (per stock):
 Adapted from hw3-starter-v2.ipynb Part (d)
 """
 
-using CSV, DataFrames, Statistics
+using CSV, DataFrames, Statistics, YAML
 
-# Set random seed for reproducibility
-seed = 15095
+# Load shared configuration (seed and hyperparameter grids).
+config = YAML.load_file(joinpath(@__DIR__, "..", "configs", "config.yaml"))
+seed = config["seed"]
+model_cfg = config["models"]
 
 # Data directory
 data_dir = joinpath(@__DIR__, "..", "data", "processed")
@@ -38,11 +40,11 @@ selected_stocks_file = joinpath(data_dir, "selected_stocks_10.csv")
 if isfile(selected_stocks_file)
     selected_stocks_df = CSV.read(selected_stocks_file, DataFrame)
     stocks_to_train = selected_stocks_df[:, "Ticker"]
-    println("✓ Loaded $(length(stocks_to_train)) stocks from selected_stocks_10.csv")
+    println("Loaded $(length(stocks_to_train)) stocks from selected_stocks_10.csv")
 else
     # Fallback: use all stocks if file doesn't exist
     stocks_to_train = unique(train_df[:, "Ticker"])
-    println("⚠ selected_stocks_10.csv not found, using all $(length(stocks_to_train)) stocks")
+    println("selected_stocks_10.csv not found, using all $(length(stocks_to_train)) stocks")
 end
 
 # Store results for all stocks
@@ -88,7 +90,7 @@ for (stock_idx, stock) in enumerate(stocks_to_train)
     # For time series, we don't use CV - we'll use train/val split for grid search
     # Keep train and val separate
 
-    println("\n✓ Loaded data for $stock:")
+    println("\nLoaded data for $stock:")
     println("  Train: $(nrow(X_train)) samples, $(round(mean(y_train), digits=3)) positive")
     println("  Val:   $(nrow(X_val)) samples, $(round(mean(y_val), digits=3)) positive")
     println("  Test:  $(nrow(X_test)) samples, $(round(mean(y_test), digits=3)) positive")
@@ -123,8 +125,8 @@ for (stock_idx, stock) in enumerate(stocks_to_train)
             localsearch = false,  # CART uses greedy splitting
             random_seed = seed,
         ),
-        max_depth = [2, 4, 6, 8],
-        minbucket = [5, 10, 20, 30],
+        max_depth = model_cfg["cart"]["max_depth"],
+        minbucket = model_cfg["cart"]["minbucket"],
         random_seed = seed,
     )
 
@@ -177,18 +179,20 @@ for (stock_idx, stock) in enumerate(stocks_to_train)
     start_time = time()
 
     # Use fixed parameters (no grid search, no CV - too slow)
+    oct_depth = model_cfg["oct"]["max_depth"]
+    oct_minbucket = model_cfg["oct"]["minbucket"]
     lnr_oct = IAI.OptimalTreeClassifier(
         criterion = :gini,
-        max_depth = 6,
-        minbucket = 20,
-        cp = 0.005,  # Complexity parameter (required when not using GridSearch)
+        max_depth = oct_depth,
+        minbucket = oct_minbucket,
+        cp = model_cfg["oct"]["cp"],  # Complexity parameter (required when not using GridSearch)
         random_seed = seed,
     )
 
-    println("Training OCT with fixed parameters: max_depth=6, minbucket=20...")
+    println("Training OCT with fixed parameters: max_depth=$(oct_depth), minbucket=$(oct_minbucket)...")
     IAI.fit!(lnr_oct, X_train, Array(y_train))
 
-    println("Parameters: max_depth=6, minbucket=20")
+    println("Parameters: max_depth=$(oct_depth), minbucket=$(oct_minbucket)")
 
     # Evaluate
     train_auc_oct = IAI.score(lnr_oct, X_train, y_train; criterion = :auc, positive_label = 1)
@@ -211,7 +215,7 @@ for (stock_idx, stock) in enumerate(stocks_to_train)
         train_auc_oct, train_acc_oct,
         val_auc_oct, val_acc_oct,
         test_auc_oct, test_acc_oct,
-        "max_depth=6, minbucket=20 (fixed)",
+        "max_depth=$(oct_depth), minbucket=$(oct_minbucket) (fixed)",
         oct_time
     ))
 
@@ -231,9 +235,9 @@ for (stock_idx, stock) in enumerate(stocks_to_train)
         IAI.XGBoostClassifier(
             random_seed = seed,
         ),
-        num_estimators = [20, 50, 100],  # Reduced from 4 to 3 values
-        max_depth = [2, 4, 6],  # Reduced from 4 to 3 values
-        minbucket = [5, 10, 20],  # Reduced from 4 to 3 values
+        num_estimators = model_cfg["xgboost"]["num_estimators"],
+        max_depth = model_cfg["xgboost"]["max_depth"],
+        minbucket = model_cfg["xgboost"]["minbucket"],
         random_seed = seed,
     )
 
@@ -288,7 +292,7 @@ for (stock_idx, stock) in enumerate(stocks_to_train)
         IAI.OptimalFeatureSelectionClassifier(
             random_seed = seed,
         ),
-        sparsity = [5, 10, 15, 20],
+        sparsity = model_cfg["sparse_logistic_regression"]["sparsity"],
         random_seed = seed,
     )
 

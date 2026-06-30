@@ -595,7 +595,6 @@ class EnhancedFeatureEngineer:
         
         for ticker in returns_panel.index.get_level_values('Ticker').unique():
             ticker_returns = returns_panel.xs(ticker, level='Ticker')['Return']
-            ticker_prices = prices_panel.xs(ticker, level='Ticker')['Close']
             
             # Calculate cumulative return over next 20 trading days
             # For date t, we predict the cumulative return from t+1 to t+20 (20 trading days)

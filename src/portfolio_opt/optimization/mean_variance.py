@@ -4,21 +4,15 @@ Mean-Variance Portfolio Optimization.
 Implements Markowitz mean-variance optimization using CVXPY.
 """
 
+import importlib.util
+
 import pandas as pd
-import numpy as np
 import cvxpy as cp
 from typing import Optional
 from .base_optimizer import BaseOptimizer
+from ..utils.covariance import estimate_covariance_matrix
 
-# Import covariance utility - use absolute import since src is in path
-try:
-    from utils.covariance import estimate_covariance_matrix
-except ImportError:
-    # Fallback for relative import if needed
-    import sys
-    from pathlib import Path
-    sys.path.insert(0, str(Path(__file__).parent.parent))
-    from utils.covariance import estimate_covariance_matrix
+GUROBI_AVAILABLE = importlib.util.find_spec("gurobipy") is not None
 
 
 class MeanVarianceOptimizer(BaseOptimizer):
@@ -26,7 +20,7 @@ class MeanVarianceOptimizer(BaseOptimizer):
     Mean-Variance portfolio optimizer.
     
     Solves:
-        maximize: μ^T w - λ w^T Σ w
+        maximize: mu^T w - lambda w^T Sigma w
         subject to: 1^T w = 1
                     w >= 0 (long-only)
                     (optional) w <= w_max (position limits)
@@ -135,7 +129,7 @@ class MeanVarianceOptimizer(BaseOptimizer):
         # Decision variable: portfolio weights
         w = cp.Variable(n)
         
-        # Objective: maximize μ^T w - λ w^T Σ w
+        # Objective: maximize mu^T w - lambda w^T Sigma w
         objective = cp.Maximize(mu.T @ w - risk_aversion * cp.quad_form(w, Sigma))
         
         # Constraints
@@ -160,16 +154,9 @@ class MeanVarianceOptimizer(BaseOptimizer):
         # Solve - try multiple solvers (Gurobi first if available, then open-source)
         problem = cp.Problem(objective, constraints)
         
-        # Try solvers in order of preference
-        # Gurobi is commercial but faster and more robust; open-source solvers as fallback
-        solvers = []
-        try:
-            import gurobipy
-            solvers.append(cp.GUROBI)
-        except ImportError:
-            pass  # Gurobi not available, use open-source solvers
-        
-        # Add open-source solvers as fallback
+        # Try solvers in order of preference: Gurobi (faster, commercial) if
+        # available, then open-source fallbacks.
+        solvers = [cp.GUROBI] if GUROBI_AVAILABLE else []
         solvers.extend([cp.ECOS, cp.OSQP, cp.SCS, cp.CLARABEL])
         
         solved = False

@@ -47,7 +47,7 @@ def plot_model_performance_comparison(model_df, save_path):
     
     plt.tight_layout()
     plt.savefig(save_path, dpi=300, bbox_inches='tight')
-    print(f"✓ Saved model performance comparison to {save_path}")
+    print(f"Saved model performance comparison to {save_path}")
     plt.close()
 
 def plot_best_model_distribution(best_models_df, save_path):
@@ -80,14 +80,13 @@ def plot_best_model_distribution(best_models_df, save_path):
     
     plt.tight_layout()
     plt.savefig(save_path, dpi=300, bbox_inches='tight')
-    print(f"✓ Saved best model distribution to {save_path}")
+    print(f"Saved best model distribution to {save_path}")
     plt.close()
 
 def plot_optimization_metrics_comparison(comparison_df, save_path):
     """Side-by-side bar chart comparing Mean-Variance vs CVaR metrics."""
     fig, ax = plt.subplots(figsize=(14, 8))
     
-    methods = comparison_df['Method'].values
     metrics = ['Annualized_Return', 'Sharpe_Ratio', 'Volatility', 'Max_Drawdown']
     metric_labels = ['Annualized Return', 'Sharpe Ratio', 'Volatility', 'Max Drawdown']
     
@@ -133,7 +132,7 @@ def plot_optimization_metrics_comparison(comparison_df, save_path):
     
     plt.tight_layout()
     plt.savefig(save_path, dpi=300, bbox_inches='tight')
-    print(f"✓ Saved optimization comparison to {save_path}")
+    print(f"Saved optimization comparison to {save_path}")
     plt.close()
 
 def plot_test_auc_by_stock(best_models_df, save_path):
@@ -167,7 +166,7 @@ def plot_test_auc_by_stock(best_models_df, save_path):
     
     plt.tight_layout()
     plt.savefig(save_path, dpi=300, bbox_inches='tight')
-    print(f"✓ Saved test AUC by stock to {save_path}")
+    print(f"Saved test AUC by stock to {save_path}")
     plt.close()
 
 def plot_sharpe_comparison(comparison_df, save_path):
@@ -200,7 +199,7 @@ def plot_sharpe_comparison(comparison_df, save_path):
     
     plt.tight_layout()
     plt.savefig(save_path, dpi=300, bbox_inches='tight')
-    print(f"✓ Saved Sharpe comparison to {save_path}")
+    print(f"Saved Sharpe comparison to {save_path}")
     plt.close()
 
 def main():
@@ -215,9 +214,9 @@ def main():
     best_models_df = pd.read_csv(results_dir / "best_models_per_stock.csv")
     comparison_df = pd.read_csv(results_dir / "optimization_comparison_classification.csv")
     
-    print(f"✓ Loaded {len(model_df)} model records")
-    print(f"✓ Loaded {len(best_models_df)} best model records")
-    print(f"✓ Loaded optimization comparison data")
+    print(f"Loaded {len(model_df)} model records")
+    print(f"Loaded {len(best_models_df)} best model records")
+    print("Loaded optimization comparison data")
     
     # Generate plots
     print("\nGenerating additional plots...")
@@ -252,7 +251,7 @@ def main():
         output_dir / "sharpe_comparison.png"
     )
     
-    print(f"\n✓ All additional plots saved to {output_dir}")
+    print(f"\nAll additional plots saved to {output_dir}")
 
 if __name__ == "__main__":
     main()

@@ -1,43 +1,50 @@
-"""
-Select 10 random stocks from the 43 stocks.
+"""Select the stock universe from the 43 long-history stocks.
+
+Always includes AA and fills the rest at random. The seed is fixed so the
+published universe is reproducible; the universe size comes from the config.
 """
 
-import pandas as pd
-import random
 from pathlib import Path
+import argparse
+import pandas as pd
 
-# Set random seed for reproducibility
-random.seed(42)
+from portfolio_opt.config import load_config
 
-# Read the 43 stocks
-data_dir = Path(__file__).parent.parent / "data" / "processed"
-df = pd.read_csv(data_dir / "selected_stocks_43.csv")
+SELECTION_SEED = 42
 
-# Select 10 random stocks (ensuring AA is included)
-# First, make sure AA is in the selection
-if 'AA' not in df['Ticker'].values:
-    raise ValueError("AA not found in the 43 stocks")
+project_root = Path(__file__).resolve().parent.parent
 
-# Select 9 random stocks (excluding AA)
-df_without_aa = df[df['Ticker'] != 'AA']
-selected_9 = df_without_aa.sample(n=9, random_state=42)
 
-# Add AA to make 10 total
-aa_row = df[df['Ticker'] == 'AA']
-selected = pd.concat([selected_9, aa_row], ignore_index=True)
+def main():
+    parser = argparse.ArgumentParser(description="Select the stock universe")
+    parser.add_argument('--config', type=str, default=None,
+                        help='Path to config YAML (default: configs/config.yaml)')
+    parser.add_argument('--num-stocks', type=int, default=None,
+                        help='Override number of stocks from config')
+    args = parser.parse_args()
 
-# Shuffle to randomize position
-selected = selected.sample(frac=1, random_state=42).reset_index(drop=True)
+    config = load_config(args.config)
+    num_stocks = args.num_stocks or config['data']['num_stocks']
 
-# Get the list
-stock_list = selected['Ticker'].tolist()
+    data_dir = project_root / "data" / "processed"
+    df = pd.read_csv(data_dir / "selected_stocks_43.csv")
 
-print('Selected 10 stocks:')
-for i, stock in enumerate(stock_list, 1):
-    print(f'{i}. {stock}')
+    if 'AA' not in df['Ticker'].values:
+        raise ValueError("AA not found in the 43 stocks")
 
-# Save to CSV
-output_path = data_dir / "selected_stocks_10.csv"
-selected[['Ticker']].to_csv(output_path, index=False)
-print(f'\n✓ Saved to {output_path}')
+    others = df[df['Ticker'] != 'AA'].sample(n=num_stocks - 1, random_state=SELECTION_SEED)
+    aa_row = df[df['Ticker'] == 'AA']
+    selected = pd.concat([others, aa_row], ignore_index=True)
+    selected = selected.sample(frac=1, random_state=SELECTION_SEED).reset_index(drop=True)
 
+    print(f"Selected {num_stocks} stocks:")
+    for i, stock in enumerate(selected['Ticker'].tolist(), 1):
+        print(f"{i}. {stock}")
+
+    output_path = data_dir / "selected_stocks_10.csv"
+    selected[['Ticker']].to_csv(output_path, index=False)
+    print(f"\nSaved to {output_path}")
+
+
+if __name__ == "__main__":
+    main()

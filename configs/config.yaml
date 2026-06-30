@@ -1,0 +1,57 @@
+# Pipeline configuration. Shared by the Python scripts and the Julia trainer.
+
+seed: 15095
+
+data:
+  raw_dir: data/raw
+  processed_dir: data/processed
+  num_stocks: 10
+  min_days: 750
+  start_date: "1977-01-03"
+  end_date: "2017-11-10"
+  test_split_date: "2016-11-01"
+  val_fraction: 0.2
+  top_features: 120
+
+features:
+  lag_periods: [1, 5, 10, 20]
+  vol_windows: [5, 10, 20]
+  momentum_windows: [5, 10, 20]
+  ma_periods: [5, 10, 20, 50]
+  include_technical: true
+  include_market_features: true
+  include_relative_features: true
+  include_cross_stock: true
+
+# Weights for the combined feature-selection score (must be relative, not absolute).
+feature_selection:
+  f_test_weight: 0.4
+  mutual_info_weight: 0.4
+  correlation_weight: 0.2
+
+# Hyperparameter grids for the per-stock Julia/IAI models.
+models:
+  cart:
+    max_depth: [2, 4, 6, 8]
+    minbucket: [5, 10, 20, 30]
+  oct:
+    max_depth: 6
+    minbucket: 20
+    cp: 0.005
+  xgboost:
+    num_estimators: [20, 50, 100]
+    max_depth: [2, 4, 6]
+    minbucket: [5, 10, 20]
+  sparse_logistic_regression:
+    sparsity: [5, 10, 15, 20]
+
+optimization:
+  num_stocks: 10
+  covariance_window: 252
+  mean_variance:
+    risk_aversion: 1.0
+    long_only: true
+  cvar:
+    confidence_level: 0.95
+    risk_aversion: 1.0
+    long_only: true

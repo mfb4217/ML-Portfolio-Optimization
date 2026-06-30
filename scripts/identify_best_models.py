@@ -7,13 +7,9 @@ based on test AUC.
 """
 
 import pandas as pd
-import numpy as np
 from pathlib import Path
-import sys
 
-# Add project root to path
-project_root = Path(__file__).parent.parent
-sys.path.insert(0, str(project_root / "src"))
+project_root = Path(__file__).resolve().parent.parent
 
 def identify_best_models_per_stock(results_dir: Path, stocks: list) -> pd.DataFrame:
     """
@@ -37,7 +33,7 @@ def identify_best_models_per_stock(results_dir: Path, stocks: list) -> pd.DataFr
         comparison_file = results_dir / f"model_comparison_{stock}.csv"
         
         if not comparison_file.exists():
-            print(f"⚠ Warning: No results found for {stock}")
+            print(f"Warning: No results found for {stock}")
             continue
         
         df = pd.read_csv(comparison_file)
@@ -84,7 +80,7 @@ if __name__ == "__main__":
     output_path = results_dir / "best_models_per_stock.csv"
     best_models_df.to_csv(output_path, index=False)
     
-    print(f"\n✓ Best models identified:")
+    print("\nBest models identified:")
     print(best_models_df.to_string(index=False))
-    print(f"\n✓ Results saved to: {output_path}")
+    print(f"\nResults saved to: {output_path}")
 
